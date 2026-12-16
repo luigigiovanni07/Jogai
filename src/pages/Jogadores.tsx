@@ -76,7 +76,7 @@ export default function Jogadores() {
               <td>{j.nome}{j.apelido ? ` (${j.apelido})` : ''}</td>
               <td>{j.email}</td>
               <td>{j.papel === 'organizador' ? 'Organizador' : 'Jogador'}</td>
-              <td>{j.user_id ? 'Sim' : 'Ainda não'}</td>
+              <td className={j.user_id ? 'ok' : 'nota'}>{j.user_id ? 'Sim' : 'Ainda não'}</td>
               <td><button className="secundario" onClick={() => alternarAtivo(j)}>{j.ativo ? 'Desativar' : 'Reativar'}</button></td>
             </tr>
           ))}

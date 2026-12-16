@@ -17,7 +17,7 @@ function Rotas() {
   return (
     <>
       <header className="topo">
-        <strong>Jogai</strong>
+        <span className="marca"><img src="/escudo.png" alt="" /><strong>Jogai</strong></span>
         <nav>
           <NavLink to="/" end>Início</NavLink>
           {organizador && <NavLink to="/jogadores">Jogadores</NavLink>}
