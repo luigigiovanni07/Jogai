@@ -14,9 +14,8 @@ export default function Inicio() {
 
   const carregar = useCallback(async () => {
     if (!jogador) return
-    const desde = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString()
     const [j, js, ms] = await Promise.all([
-      supabase.from('jogos').select('*').neq('status', 'realizado').gte('data_hora', desde).order('data_hora').limit(1).maybeSingle(),
+      supabase.from('jogos').select('*').in('status', ['aberto', 'fechado']).order('data_hora').limit(1).maybeSingle(),
       supabase.from('jogadores').select('id, nome, apelido'),
       supabase.from('mensalidades').select('*').eq('jogador_id', jogador.id).order('mes', { ascending: false }).limit(6),
     ])

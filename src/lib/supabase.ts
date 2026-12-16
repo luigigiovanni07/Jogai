@@ -22,7 +22,7 @@ export interface Jogador {
   ativo: boolean
 }
 
-export type StatusJogo = 'aberto' | 'fechado' | 'realizado'
+export type StatusJogo = 'agendado' | 'aberto' | 'fechado' | 'realizado'
 
 export interface Jogo {
   id: string

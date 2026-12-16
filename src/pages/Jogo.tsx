@@ -87,10 +87,11 @@ export default function Jogo() {
         <p><Link to="/jogos">← Jogos</Link></p>
         <h2>{fmtDataHora(jogo.data_hora)}</h2>
         <p className="nota">{jogo.local ?? 'Local a definir'} · {jogo.vagas} vagas{jogo.prazo_confirmacao ? ` · confirmar até ${fmtDataHora(jogo.prazo_confirmacao)}` : ''}</p>
+        {jogo.status === 'agendado' && <p className="aviso">Agendado: abre para confirmação quando o jogo anterior for marcado como realizado.</p>}
         <div className="acoes">
-          {jogo.status !== 'aberto' && <button className="secundario" onClick={() => mudarStatus('aberto')}>Reabrir confirmações</button>}
+          {(jogo.status === 'fechado' || jogo.status === 'realizado') && <button className="secundario" onClick={() => mudarStatus('aberto')}>Reabrir confirmações</button>}
           {jogo.status === 'aberto' && <button className="secundario" onClick={() => mudarStatus('fechado')}>Encerrar confirmações</button>}
-          {jogo.status !== 'realizado' && <button className="secundario" onClick={() => mudarStatus('realizado')}>Marcar como realizado</button>}
+          {(jogo.status === 'aberto' || jogo.status === 'fechado') && <button className="secundario" onClick={() => mudarStatus('realizado')}>Marcar como realizado (abre o próximo)</button>}
         </div>
       </section>
 

@@ -96,3 +96,5 @@ button.perigo { background: var(--erro); color: var(--preto); }
 .destaque { font-size: 20px; font-weight: 700; text-transform: capitalize; margin: 4px 0; }
 .aviso { color: var(--dourado-claro); }
 td select { padding: 4px 6px; font-size: 14px; }
+.acoes-linha { display: flex; gap: 12px; align-items: center; }
+.acoes-linha .link { color: var(--erro); }
