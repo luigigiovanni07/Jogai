@@ -32,6 +32,14 @@ export interface Jogo {
   prazo_confirmacao: string | null
   status: StatusJogo
   times_publicados: boolean
+  placar_a: number | null
+  placar_b: number | null
+}
+
+export interface Gol {
+  jogo_id: string
+  jogador_id: string
+  quantidade: number
 }
 
 export type Resposta = 'vou' | 'nao_vou' | 'duvida'
