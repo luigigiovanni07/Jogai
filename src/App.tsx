@@ -4,6 +4,9 @@ import Login from './pages/Login'
 import SemCadastro from './pages/SemCadastro'
 import Inicio from './pages/Inicio'
 import Jogadores from './pages/Jogadores'
+import Jogos from './pages/Jogos'
+import Jogo from './pages/Jogo'
+import Mensalidades from './pages/Mensalidades'
 
 function Rotas() {
   const { carregando, session, jogador, sair } = useSessao()
@@ -20,14 +23,19 @@ function Rotas() {
         <span className="marca"><img src="/escudo.png" alt="" /><strong>Jogai</strong></span>
         <nav>
           <NavLink to="/" end>Início</NavLink>
+          {organizador && <NavLink to="/jogos">Jogos</NavLink>}
           {organizador && <NavLink to="/jogadores">Jogadores</NavLink>}
+          {organizador && <NavLink to="/mensalidades">Mensalidades</NavLink>}
         </nav>
         <button className="secundario" onClick={sair}>Sair</button>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Inicio />} />
+          {organizador && <Route path="/jogos" element={<Jogos />} />}
+          {organizador && <Route path="/jogos/:id" element={<Jogo />} />}
           {organizador && <Route path="/jogadores" element={<Jogadores />} />}
+          {organizador && <Route path="/mensalidades" element={<Mensalidades />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

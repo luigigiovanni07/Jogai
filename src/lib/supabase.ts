@@ -21,3 +21,35 @@ export interface Jogador {
   papel: Papel
   ativo: boolean
 }
+
+export type StatusJogo = 'aberto' | 'fechado' | 'realizado'
+
+export interface Jogo {
+  id: string
+  data_hora: string
+  local: string | null
+  vagas: number
+  prazo_confirmacao: string | null
+  status: StatusJogo
+  times_publicados: boolean
+}
+
+export type Resposta = 'vou' | 'nao_vou'
+export type Time = 'A' | 'B'
+
+export interface Presenca {
+  jogo_id: string
+  jogador_id: string
+  resposta: Resposta
+  respondido_em: string
+  time: Time | null
+}
+
+export interface Mensalidade {
+  id: string
+  jogador_id: string
+  mes: string
+  valor: number
+  pago: boolean
+  pago_em: string | null
+}

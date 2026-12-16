@@ -80,3 +80,19 @@ tr.inativo { opacity: .45; }
 .erro { color: var(--erro); }
 .nota { color: var(--cinza); font-size: 14px; }
 .ok { color: var(--verde); font-weight: 600; }
+h3 { color: var(--branco); font-size: 15px; margin: 12px 0 6px; }
+a { color: var(--dourado); }
+ol, ul { margin: 0; padding-left: 20px; line-height: 1.7; }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.time { background: var(--preto-3); border-radius: 10px; padding: 12px 16px; }
+.time-A { border-left: 4px solid var(--dourado); }
+.time-B { border-left: 4px solid var(--verde); }
+.time ul { list-style: none; padding: 0; }
+li.eu { color: var(--dourado-claro); font-weight: 700; }
+button.link { background: none; color: inherit; padding: 2px 0; font-weight: 500; font-size: inherit; }
+button.link:hover { background: none; color: var(--dourado-claro); }
+button.perigo { background: var(--erro); color: var(--preto); }
+.destaque { font-size: 20px; font-weight: 700; text-transform: capitalize; margin: 4px 0; }
+.aviso { color: var(--dourado-claro); }
+td select { padding: 4px 6px; font-size: 14px; }
