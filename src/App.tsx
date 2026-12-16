@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { supabase } from './lib/supabase'
 import { SessaoProvider, useSessao } from './lib/sessao'
 import Login from './pages/Login'
 import SemCadastro from './pages/SemCadastro'
@@ -11,6 +13,14 @@ import Regras from './pages/Regras'
 
 function Rotas() {
   const { carregando, session, jogador, sair } = useSessao()
+  const [nomeTime, setNomeTime] = useState('')
+
+  useEffect(() => {
+    if (!jogador) return
+    supabase.from('configuracoes').select('nome_time').single().then(({ data }) => {
+      if (data) setNomeTime((data as { nome_time: string }).nome_time)
+    })
+  }, [jogador])
 
   if (carregando) return <main className="cartao estreito"><p>Carregando…</p></main>
   if (!session) return <Login />
@@ -21,7 +31,7 @@ function Rotas() {
   return (
     <>
       <header className="topo">
-        <span className="marca"><img src="/escudo.png" alt="" /><strong>Jogai</strong></span>
+        <span className="marca"><img src="/escudo.png" alt="" /><strong>Jogai{nomeTime && <span className="nome-time"> - {nomeTime}</span>}</strong></span>
         <nav>
           <NavLink to="/" end>Início</NavLink>
           {organizador && <NavLink to="/jogos">Jogos</NavLink>}

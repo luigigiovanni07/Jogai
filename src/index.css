@@ -169,3 +169,5 @@ li.eu::after { content: ' (você)'; font-weight: 400; color: var(--cinza); font-
   .hora { font-size: 38px; }
   .dia { min-width: 96px; }
 }
+.nome-time { color: var(--dourado); }
+@media (max-width: 640px) { .marca strong { font-size: 19px; } }

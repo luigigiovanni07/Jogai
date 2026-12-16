@@ -11,13 +11,14 @@ export default function Mensalidades() {
   const [multas, setMultas] = useState<Multa[]>([])
   const [valorMulta, setValorMulta] = useState('')
   const [avisoMulta, setAvisoMulta] = useState('')
+  const [nomeTime, setNomeTime] = useState('')
 
   const carregar = useCallback(async () => {
     const [m, j, mu, cfg] = await Promise.all([
       supabase.from('mensalidades').select('*').eq('mes', mesParaData(mes)),
       supabase.from('jogadores').select('*'),
       supabase.from('multas').select('*').eq('mes', mesParaData(mes)).order('criado_em'),
-      supabase.from('configuracoes').select('valor_multa').single(),
+      supabase.from('configuracoes').select('valor_multa, nome_time').single(),
     ])
     const e = m.error || j.error || mu.error || cfg.error
     if (e) return setErro(e.message)
@@ -27,6 +28,7 @@ export default function Mensalidades() {
     setLinhas(ls)
     setMultas(mu.data as Multa[])
     setValorMulta(String((cfg.data as { valor_multa: number }).valor_multa))
+    setNomeTime((cfg.data as { nome_time: string }).nome_time)
     if (ls.length > 0) setValor(String(ls[0].valor))
   }, [mes])
 
@@ -59,9 +61,10 @@ export default function Mensalidades() {
     setAvisoMulta('')
     const v = Number(valorMulta.replace(',', '.'))
     if (!(v >= 0)) return setErro('Informe um valor de multa válido.')
-    const { error } = await supabase.from('configuracoes').update({ valor_multa: v }).eq('id', true)
+    if (!nomeTime.trim()) return setErro('Informe o nome do time.')
+    const { error } = await supabase.from('configuracoes').update({ valor_multa: v, nome_time: nomeTime.trim() }).eq('id', true)
     if (error) setErro(error.message)
-    else setAvisoMulta('Valor da multa salvo. Vale para as próximas multas.')
+    else setAvisoMulta('Configurações salvas. O nome do time aparece no topo ao recarregar a página.')
   }
 
   async function cancelarMulta(m: Multa) {
@@ -81,11 +84,12 @@ export default function Mensalidades() {
   return (
     <>
     <section className="cartao">
-      <h2>Multa por não responder</h2>
+      <h2>Configurações</h2>
       <p className="nota">Quem não responder até 00:10 do dia do jogo, ou estiver em Dúvida e não decidir até 12:00, recebe esta multa na mensalidade do mês seguinte.</p>
       <form className="grade" onSubmit={salvarMulta}>
+        <label>Nome do time<input required value={nomeTime} onChange={(e) => setNomeTime(e.target.value)} /></label>
         <label>Valor da multa (R$)<input inputMode="decimal" required value={valorMulta} onChange={(e) => setValorMulta(e.target.value)} /></label>
-        <button>Salvar valor</button>
+        <button>Salvar</button>
       </form>
       {avisoMulta && <p className="ok">{avisoMulta}</p>}
     </section>
