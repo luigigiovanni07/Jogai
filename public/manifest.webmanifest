@@ -1,0 +1,13 @@
+{
+  "name": "Jogai - Arranca Toco",
+  "short_name": "Jogai",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0d0a",
+  "theme_color": "#0b0d0a",
+  "icons": [
+    { "src": "/escudo.png", "sizes": "320x325", "type": "image/png" },
+    { "src": "/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
