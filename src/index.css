@@ -30,5 +30,3 @@ th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borda); 
 tr.inativo { opacity: .5; }
 .erro { color: #b3261e; }
 .nota { color: #5b6660; font-size: 14px; }
-button.google { width: 100%; background: #fff; color: var(--texto); border: 1px solid var(--borda); font-weight: 600; }
-.divisor { text-align: center; color: #5b6660; font-size: 13px; margin: 16px 0 8px; }

@@ -6,17 +6,6 @@ export default function Login() {
   const [estado, setEstado] = useState<'livre' | 'enviando' | 'enviado' | 'erro'>('livre')
   const [erro, setErro] = useState('')
 
-  async function entrarComGoogle() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    })
-    if (error) {
-      setErro(error.message)
-      setEstado('erro')
-    }
-  }
-
   async function enviar(e: FormEvent) {
     e.preventDefault()
     setEstado('enviando')
@@ -38,11 +27,6 @@ export default function Login() {
       {estado === 'enviado' ? (
         <p>Enviamos um link de acesso para <strong>{email}</strong>. Abra o e-mail neste aparelho para entrar.</p>
       ) : (
-        <>
-        <button type="button" className="google" onClick={entrarComGoogle}>
-          Entrar com Google
-        </button>
-        <p className="divisor">ou receba um link por e-mail</p>
         <form onSubmit={enviar}>
           <label>
             Seu e-mail
@@ -51,7 +35,6 @@ export default function Login() {
           <button disabled={estado === 'enviando'}>{estado === 'enviando' ? 'Enviando…' : 'Receber link de acesso'}</button>
           {estado === 'erro' && <p className="erro">Não foi possível enviar: {erro}</p>}
         </form>
-        </>
       )}
     </main>
   )
