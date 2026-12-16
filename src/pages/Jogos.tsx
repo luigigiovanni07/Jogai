@@ -88,7 +88,7 @@ export default function Jogos() {
     <>
       <section className="cartao">
         <h2>Lançar jogos em lote</h2>
-        <p className="nota">Para o jogo fixo da semana. Todos ficam agendados, e só o mais próximo abre para confirmação. Os jogadores respondem até 00:00 do dia do jogo (com 10 min de tolerância); quem não responder leva multa.</p>
+        <p className="nota">Para o jogo fixo da semana. Todos ficam agendados, e só o mais próximo abre para confirmação. Os jogadores respondem até 00:00 do dia do jogo (com 10 min de tolerância); quem estiver em dúvida decide até 12:00. Quem não cumprir leva multa.</p>
         <form className="grade" onSubmit={lancarLote}>
           <label>Dia da semana
             <select value={lote.dia} onChange={(e) => setLote({ ...lote, dia: e.target.value })}>

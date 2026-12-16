@@ -82,7 +82,7 @@ export default function Mensalidades() {
     <>
     <section className="cartao">
       <h2>Multa por não responder</h2>
-      <p className="nota">Quem não responder Vou, Não vou ou Dúvida até 00:10 do dia do jogo recebe esta multa na mensalidade do mês seguinte.</p>
+      <p className="nota">Quem não responder até 00:10 do dia do jogo, ou estiver em Dúvida e não decidir até 12:00, recebe esta multa na mensalidade do mês seguinte.</p>
       <form className="grade" onSubmit={salvarMulta}>
         <label>Valor da multa (R$)<input inputMode="decimal" required value={valorMulta} onChange={(e) => setValorMulta(e.target.value)} /></label>
         <button>Salvar valor</button>

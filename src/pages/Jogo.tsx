@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase, type Jogador, type Jogo as TJogo, type Presenca, type StatusJogo, type Time } from '../lib/supabase'
-import { fmtDataHora, fmtPrazo, nomeCurto, separarVagas } from '../lib/formato'
+import { fmtDataHora, fmtPrazo, fmtPrazoDuvida, nomeCurto, separarVagas } from '../lib/formato'
 import { sortearTimes } from '../lib/sorteio'
 
 export default function Jogo() {
@@ -87,7 +87,7 @@ export default function Jogo() {
       <section className="cartao">
         <p><Link to="/jogos">← Jogos</Link></p>
         <h2>{fmtDataHora(jogo.data_hora)}</h2>
-        <p className="nota">{jogo.local ?? 'Local a definir'} · {jogo.vagas} vagas{jogo.prazo_confirmacao ? ` · respostas até ${fmtPrazo(jogo.prazo_confirmacao)} (+10 min)` : ''}</p>
+        <p className="nota">{jogo.local ?? 'Local a definir'} · {jogo.vagas} vagas{jogo.prazo_confirmacao ? ` · respostas até ${fmtPrazo(jogo.prazo_confirmacao)} (+10 min); quem está em dúvida decide até ${fmtPrazoDuvida(jogo.prazo_confirmacao)}` : ''}</p>
         {jogo.status === 'agendado' && <p className="aviso">Agendado: abre para confirmação quando o jogo anterior for marcado como realizado.</p>}
         <div className="acoes">
           {(jogo.status === 'fechado' || jogo.status === 'realizado') && <button className="secundario" onClick={() => mudarStatus('aberto')}>Reabrir confirmações</button>}
@@ -105,7 +105,7 @@ export default function Jogo() {
             {fora.length > 0 && (<><h3>Excedentes</h3><ol>{fora.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ol></>)}
           </div>
           <div>
-            <h3>Dúvida</h3>
+            <h3>Dúvida {duvidas.length > 0 && <span className="nota">(multa se não decidir até 12:00 do dia do jogo)</span>}</h3>
             <ul>{duvidas.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ul>
             <h3>Não vão</h3>
             <ul>{naoVao.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ul>

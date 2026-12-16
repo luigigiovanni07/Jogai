@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
 import { supabase, type Jogador, type Jogo, type Mensalidade, type Multa, type Presenca, type Resposta, type Time } from '../lib/supabase'
-import { fmtDataHora, fmtMes, fmtPrazo, fmtReais, nomeCurto, prazoEncerrado, separarVagas } from '../lib/formato'
+import { fmtDataHora, fmtMes, fmtPrazo, fmtPrazoDuvida, fmtReais, nomeCurto, prazoDuvidaEncerrado, prazoEncerrado, separarVagas } from '../lib/formato'
 
 export default function Inicio() {
   const { jogador } = useSessao()
@@ -58,7 +58,10 @@ export default function Inicio() {
   const estouFora = fora.some((p) => p.jogador_id === jogador?.id)
   const prazoPassou = prazoEncerrado(jogo?.prazo_confirmacao ?? null)
   const duvidas = presencas.filter((p) => p.resposta === 'duvida')
-  const podeResponder = jogo?.status === 'aberto' && !prazoPassou
+  const prazo = jogo?.prazo_confirmacao ?? null
+  // Depois das 00:10, só quem está em dúvida pode decidir (vou / não vou), até 12:00.
+  const segundaChance = prazoPassou && minha?.resposta === 'duvida' && !prazoDuvidaEncerrado(prazo)
+  const podeResponder = jogo?.status === 'aberto' && (!prazoPassou || segundaChance)
   const meses = [...new Set([...mensalidades.map((m) => m.mes), ...multas.map((m) => m.mes)])].sort().reverse().slice(0, 6)
   const time = (t: Time) => presencas.filter((p) => p.time === t)
 
@@ -72,12 +75,12 @@ export default function Inicio() {
           <>
             <p className="destaque">{fmtDataHora(jogo.data_hora)}</p>
             <p className="nota">{jogo.local ?? 'Local a definir'} · {dentro.length} de {jogo.vagas} vagas preenchidas</p>
-            {jogo.prazo_confirmacao && <p className="nota">Responda até {fmtPrazo(jogo.prazo_confirmacao)}. Quem não responder leva multa na próxima mensalidade.</p>}
+            {jogo.prazo_confirmacao && <p className="nota">Responda até {fmtPrazo(jogo.prazo_confirmacao)}. Quem não responder leva multa. Quem estiver em dúvida nesse horário tem até {fmtPrazoDuvida(jogo.prazo_confirmacao)} para decidir, senão também leva multa.</p>}
 
             {podeResponder ? (
               <div className="acoes">
                 <button className={minha?.resposta === 'vou' ? '' : 'secundario'} onClick={() => responder('vou')}>Vou</button>
-                <button className={minha?.resposta === 'duvida' ? 'duvida' : 'secundario'} onClick={() => responder('duvida')}>Dúvida</button>
+                {!segundaChance && <button className={minha?.resposta === 'duvida' ? 'duvida' : 'secundario'} onClick={() => responder('duvida')}>Dúvida</button>}
                 <button className={minha?.resposta === 'nao_vou' ? 'perigo' : 'secundario'} onClick={() => responder('nao_vou')}>Não vou</button>
               </div>
             ) : (
@@ -86,7 +89,9 @@ export default function Inicio() {
             {estouDentro && <p className="ok">Você está confirmado.</p>}
             {estouFora && <p className="aviso">O jogo lotou. Você está na lista de excedentes e entra se alguém desistir.</p>}
             {minha?.resposta === 'nao_vou' && <p className="nota">Você avisou que não vai.</p>}
-            {minha?.resposta === 'duvida' && <p className="aviso">Você está em dúvida. Confirme assim que souber.</p>}
+            {minha?.resposta === 'duvida' && !segundaChance && podeResponder && <p className="aviso">Você está em dúvida. Se continuar assim às 00:10, terá até {fmtPrazoDuvida(prazo!)} para decidir.</p>}
+            {segundaChance && <p className="aviso">Você está em dúvida: decida entre Vou e Não vou até {fmtPrazoDuvida(prazo!)}, ou leva multa.</p>}
+            {minha?.resposta === 'duvida' && prazoDuvidaEncerrado(prazo) && <p className="erro">Você não decidiu até {fmtPrazoDuvida(prazo!)}. A multa entra na próxima mensalidade.</p>}
             {!minha && podeResponder && <p className="aviso">Você ainda não respondeu.</p>}
             {erro && <p className="erro">{erro}</p>}
           </>
