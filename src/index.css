@@ -106,3 +106,7 @@ tr.total td { font-weight: 800; color: var(--dourado); border-top: 2px solid var
 button.link.cancelar { color: var(--erro); font-size: 13px; }
 .regras p, .regras li { line-height: 1.6; }
 .regras h3 { color: var(--dourado); margin-top: 18px; }
+button.vou { background: var(--verde); color: var(--branco); }
+button.vou:hover { background: var(--verde-escuro); }
+button.secundario.excluir { color: var(--erro); border-color: var(--erro); }
+button.secundario.excluir:hover { background: var(--erro); color: var(--preto); }

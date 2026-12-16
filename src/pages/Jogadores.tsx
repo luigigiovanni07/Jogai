@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase, type Jogador, type Papel } from '../lib/supabase'
+import { useSessao } from '../lib/sessao'
 
 const vazio = { nome: '', apelido: '', email: '', telefone: '', papel: 'jogador' as Papel }
 
 export default function Jogadores() {
+  const { jogador: eu } = useSessao()
   const [lista, setLista] = useState<Jogador[]>([])
   const [form, setForm] = useState(vazio)
   const [erro, setErro] = useState('')
@@ -50,6 +52,16 @@ export default function Jogadores() {
     carregar()
   }
 
+  async function excluir(j: Jogador) {
+    const ok = window.confirm(
+      `Excluir ${j.nome} de vez?\n\nIsso apaga também as presenças, mensalidades e multas dele. Se ele só parou de jogar, prefira Desativar, que guarda o histórico.`,
+    )
+    if (!ok) return
+    const { error } = await supabase.from('jogadores').delete().eq('id', j.id)
+    if (error) setErro(error.message)
+    else carregar()
+  }
+
   async function alternarAtivo(j: Jogador) {
     const { error } = await supabase.from('jogadores').update({ ativo: !j.ativo }).eq('id', j.id)
     if (error) setErro(error.message)
@@ -94,7 +106,10 @@ export default function Jogadores() {
                 </select>
               </td>
               <td className={j.user_id ? 'ok' : 'nota'}>{j.user_id ? 'Sim' : 'Ainda não'}</td>
-              <td><button className="secundario" onClick={() => alternarAtivo(j)}>{j.ativo ? 'Desativar' : 'Reativar'}</button></td>
+              <td className="acoes-linha">
+                <button className="secundario" onClick={() => alternarAtivo(j)}>{j.ativo ? 'Desativar' : 'Reativar'}</button>
+                {j.id !== eu?.id && <button className="secundario excluir" onClick={() => excluir(j)}>Excluir</button>}
+              </td>
             </tr>
           ))}
         </tbody>

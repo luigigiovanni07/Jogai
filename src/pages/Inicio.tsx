@@ -79,7 +79,7 @@ export default function Inicio() {
 
             {podeResponder ? (
               <div className="acoes">
-                <button className={minha?.resposta === 'vou' ? '' : 'secundario'} onClick={() => responder('vou')}>Vou</button>
+                <button className={minha?.resposta === 'vou' ? 'vou' : 'secundario'} onClick={() => responder('vou')}>Vou</button>
                 {!segundaChance && <button className={minha?.resposta === 'duvida' ? 'duvida' : 'secundario'} onClick={() => responder('duvida')}>Dúvida</button>}
                 <button className={minha?.resposta === 'nao_vou' ? 'perigo' : 'secundario'} onClick={() => responder('nao_vou')}>Não vou</button>
               </div>
@@ -88,7 +88,7 @@ export default function Inicio() {
             )}
             {estouDentro && <p className="ok">Você está confirmado.</p>}
             {estouFora && <p className="aviso">O jogo lotou. Você está na lista de excedentes e entra se alguém desistir.</p>}
-            {minha?.resposta === 'nao_vou' && <p className="nota">Você avisou que não vai.</p>}
+            {minha?.resposta === 'nao_vou' && <p className="erro">Você avisou que não vai.</p>}
             {minha?.resposta === 'duvida' && !segundaChance && podeResponder && <p className="aviso">Você está em dúvida. Se continuar assim às 00:10, terá até {fmtPrazoDuvida(prazo!)} para decidir.</p>}
             {segundaChance && <p className="aviso">Você está em dúvida: decida entre Vou e Não vou até {fmtPrazoDuvida(prazo!)}, ou leva multa.</p>}
             {minha?.resposta === 'duvida' && prazoDuvidaEncerrado(prazo) && <p className="erro">Você não decidiu até {fmtPrazoDuvida(prazo!)}. A multa entra na próxima mensalidade.</p>}
