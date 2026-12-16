@@ -104,3 +104,5 @@ button.duvida { background: var(--dourado-claro); color: var(--preto); }
 td.valor { text-align: right; white-space: nowrap; }
 tr.total td { font-weight: 800; color: var(--dourado); border-top: 2px solid var(--dourado); }
 button.link.cancelar { color: var(--erro); font-size: 13px; }
+.regras p, .regras li { line-height: 1.6; }
+.regras h3 { color: var(--dourado); margin-top: 18px; }
