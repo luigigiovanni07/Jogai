@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase, type Jogador, type Jogo as TJogo, type Presenca, type StatusJogo, type Time } from '../lib/supabase'
-import { fmtDataHora, nomeCurto, separarVagas } from '../lib/formato'
+import { fmtDataHora, fmtPrazo, nomeCurto, separarVagas } from '../lib/formato'
 import { sortearTimes } from '../lib/sorteio'
 
 export default function Jogo() {
@@ -37,6 +37,7 @@ export default function Jogo() {
 
   const { dentro, fora } = useMemo(() => separarVagas(presencas, jogo?.vagas ?? 0), [presencas, jogo])
   const naoVao = presencas.filter((p) => p.resposta === 'nao_vou')
+  const duvidas = presencas.filter((p) => p.resposta === 'duvida')
   const semResposta = [...jogadores.values()].filter((j) => j.ativo && !presencas.some((p) => p.jogador_id === j.id))
   const nota = (jid: string) => notas.get(jid) ?? 3
   const nome = (jid: string) => { const j = jogadores.get(jid); return j ? nomeCurto(j) : '?' }
@@ -86,7 +87,7 @@ export default function Jogo() {
       <section className="cartao">
         <p><Link to="/jogos">← Jogos</Link></p>
         <h2>{fmtDataHora(jogo.data_hora)}</h2>
-        <p className="nota">{jogo.local ?? 'Local a definir'} · {jogo.vagas} vagas{jogo.prazo_confirmacao ? ` · confirmar até ${fmtDataHora(jogo.prazo_confirmacao)}` : ''}</p>
+        <p className="nota">{jogo.local ?? 'Local a definir'} · {jogo.vagas} vagas{jogo.prazo_confirmacao ? ` · respostas até ${fmtPrazo(jogo.prazo_confirmacao)} (+10 min)` : ''}</p>
         {jogo.status === 'agendado' && <p className="aviso">Agendado: abre para confirmação quando o jogo anterior for marcado como realizado.</p>}
         <div className="acoes">
           {(jogo.status === 'fechado' || jogo.status === 'realizado') && <button className="secundario" onClick={() => mudarStatus('aberto')}>Reabrir confirmações</button>}
@@ -104,9 +105,11 @@ export default function Jogo() {
             {fora.length > 0 && (<><h3>Excedentes</h3><ol>{fora.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ol></>)}
           </div>
           <div>
+            <h3>Dúvida</h3>
+            <ul>{duvidas.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ul>
             <h3>Não vão</h3>
             <ul>{naoVao.map((p) => <li key={p.jogador_id}>{nome(p.jogador_id)}</li>)}</ul>
-            <h3>Sem resposta</h3>
+            <h3>Sem resposta {semResposta.length > 0 && <span className="nota">(multa se não responder até o prazo)</span>}</h3>
             <ul>{semResposta.map((j) => <li key={j.id}>{nomeCurto(j)}</li>)}</ul>
           </div>
         </div>

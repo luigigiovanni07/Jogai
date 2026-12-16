@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { supabase, type Jogador, type Mensalidade } from '../lib/supabase'
+import { supabase, type Jogador, type Mensalidade, type Multa } from '../lib/supabase'
 import { fmtMes, fmtReais, mesAtual, mesParaData, nomeCurto } from '../lib/formato'
 
 export default function Mensalidades() {
@@ -8,18 +8,25 @@ export default function Mensalidades() {
   const [linhas, setLinhas] = useState<Mensalidade[]>([])
   const [jogadores, setJogadores] = useState<Map<string, Jogador>>(new Map())
   const [erro, setErro] = useState('')
+  const [multas, setMultas] = useState<Multa[]>([])
+  const [valorMulta, setValorMulta] = useState('')
+  const [avisoMulta, setAvisoMulta] = useState('')
 
   const carregar = useCallback(async () => {
-    const [m, j] = await Promise.all([
+    const [m, j, mu, cfg] = await Promise.all([
       supabase.from('mensalidades').select('*').eq('mes', mesParaData(mes)),
       supabase.from('jogadores').select('*'),
+      supabase.from('multas').select('*').eq('mes', mesParaData(mes)).order('criado_em'),
+      supabase.from('configuracoes').select('valor_multa').single(),
     ])
-    const e = m.error || j.error
+    const e = m.error || j.error || mu.error || cfg.error
     if (e) return setErro(e.message)
     const mapa = new Map((j.data as Jogador[]).map((x) => [x.id, x]))
     setJogadores(mapa)
     const ls = (m.data as Mensalidade[]).sort((a, b) => (mapa.get(a.jogador_id)?.nome ?? '').localeCompare(mapa.get(b.jogador_id)?.nome ?? ''))
     setLinhas(ls)
+    setMultas(mu.data as Multa[])
+    setValorMulta(String((cfg.data as { valor_multa: number }).valor_multa))
     if (ls.length > 0) setValor(String(ls[0].valor))
   }, [mes])
 
@@ -47,11 +54,42 @@ export default function Mensalidades() {
     carregar()
   }
 
+  async function salvarMulta(e: FormEvent) {
+    e.preventDefault()
+    setAvisoMulta('')
+    const v = Number(valorMulta.replace(',', '.'))
+    if (!(v >= 0)) return setErro('Informe um valor de multa válido.')
+    const { error } = await supabase.from('configuracoes').update({ valor_multa: v }).eq('id', true)
+    if (error) setErro(error.message)
+    else setAvisoMulta('Valor da multa salvo. Vale para as próximas multas.')
+  }
+
+  async function cancelarMulta(m: Multa) {
+    if (!window.confirm(`Cancelar a multa "${m.descricao}"?`)) return
+    const { error } = await supabase.from('multas').delete().eq('id', m.id)
+    if (error) setErro(error.message)
+    carregar()
+  }
+
+  const multasDe = (jid: string) => multas.filter((m) => m.jogador_id === jid)
+  const totalDe = (l: Mensalidade) => Number(l.valor) + multasDe(l.jogador_id).reduce((s, m) => s + Number(m.valor), 0)
   const pagos = linhas.filter((l) => l.pago)
-  const arrecadado = pagos.reduce((s, l) => s + Number(l.valor), 0)
-  const previsto = linhas.reduce((s, l) => s + Number(l.valor), 0)
+  const arrecadado = pagos.reduce((s, l) => s + totalDe(l), 0)
+  const previsto = linhas.reduce((s, l) => s + totalDe(l), 0)
+  const multasSemMensalidade = multas.filter((m) => !linhas.some((l) => l.jogador_id === m.jogador_id))
 
   return (
+    <>
+    <section className="cartao">
+      <h2>Multa por não responder</h2>
+      <p className="nota">Quem não responder Vou, Não vou ou Dúvida até 00:10 do dia do jogo recebe esta multa na mensalidade do mês seguinte.</p>
+      <form className="grade" onSubmit={salvarMulta}>
+        <label>Valor da multa (R$)<input inputMode="decimal" required value={valorMulta} onChange={(e) => setValorMulta(e.target.value)} /></label>
+        <button>Salvar valor</button>
+      </form>
+      {avisoMulta && <p className="ok">{avisoMulta}</p>}
+    </section>
+
     <section className="cartao">
       <h2>Mensalidades</h2>
       <form className="grade" onSubmit={lancar}>
@@ -68,14 +106,23 @@ export default function Mensalidades() {
         <>
           <p className="destaque">{pagos.length} de {linhas.length} pagaram · {fmtReais(arrecadado)} de {fmtReais(previsto)}</p>
           <table>
-            <thead><tr><th>Jogador</th><th>Valor</th><th>Situação</th><th></th></tr></thead>
+            <thead><tr><th>Jogador</th><th>Descritivo</th><th>Total</th><th>Situação</th><th></th></tr></thead>
             <tbody>
               {linhas.map((m) => {
                 const j = jogadores.get(m.jogador_id)
                 return (
                   <tr key={m.id}>
                     <td>{j ? nomeCurto(j) : '?'}</td>
-                    <td>{fmtReais(Number(m.valor))}</td>
+                    <td>
+                      <div>Mensalidade {fmtReais(Number(m.valor))}</div>
+                      {multasDe(m.jogador_id).map((x) => (
+                        <div key={x.id} className="nota">
+                          + Multa {fmtReais(Number(x.valor))}: {x.descricao.toLowerCase()}{' '}
+                          <button className="link cancelar" onClick={() => cancelarMulta(x)}>cancelar</button>
+                        </div>
+                      ))}
+                    </td>
+                    <td className="valor">{fmtReais(totalDe(m))}</td>
                     <td className={m.pago ? 'ok' : 'aviso'}>{m.pago ? 'Pago' : 'Em aberto'}</td>
                     <td><button className="secundario" onClick={() => alternar(m)}>{m.pago ? 'Desmarcar' : 'Marcar pago'}</button></td>
                   </tr>
@@ -85,6 +132,16 @@ export default function Mensalidades() {
           </table>
         </>
       )}
+      {multasSemMensalidade.length > 0 && (
+        <>
+          <h3>Multas deste mês sem mensalidade lançada</h3>
+          <ul>{multasSemMensalidade.map((x) => {
+            const j = jogadores.get(x.jogador_id)
+            return <li key={x.id}>{j ? nomeCurto(j) : '?'}: {fmtReais(Number(x.valor))}, {x.descricao.toLowerCase()} <button className="link cancelar" onClick={() => cancelarMulta(x)}>cancelar</button></li>
+          })}</ul>
+        </>
+      )}
     </section>
+    </>
   )
 }

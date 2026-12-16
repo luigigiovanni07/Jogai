@@ -34,7 +34,7 @@ export interface Jogo {
   times_publicados: boolean
 }
 
-export type Resposta = 'vou' | 'nao_vou'
+export type Resposta = 'vou' | 'nao_vou' | 'duvida'
 export type Time = 'A' | 'B'
 
 export interface Presenca {
@@ -43,6 +43,15 @@ export interface Presenca {
   resposta: Resposta
   respondido_em: string
   time: Time | null
+}
+
+export interface Multa {
+  id: string
+  jogador_id: string
+  jogo_id: string | null
+  mes: string
+  valor: number
+  descricao: string
 }
 
 export interface Mensalidade {

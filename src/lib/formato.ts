@@ -13,6 +13,12 @@ export const mesParaData = (m: string) => `${m}-01`
 /** Mês atual no formato "AAAA-MM" */
 export const mesAtual = () => new Date().toISOString().slice(0, 7)
 
+/** Prazo de resposta: 00:00 do dia do jogo, com 10 minutos de tolerância. */
+export const TOLERANCIA_MS = 10 * 60 * 1000
+export const prazoEncerrado = (prazo: string | null) => !!prazo && Date.now() > new Date(prazo).getTime() + TOLERANCIA_MS
+const diaMes = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' })
+export const fmtPrazo = (prazo: string) => `00:00 de ${diaMes.format(new Date(prazo))}`
+
 export const nomeCurto = (j: { nome: string; apelido: string | null }) => j.apelido || j.nome
 
 /** Quem confirmou primeiro fica com a vaga; o resto vai para a lista de excedentes. */

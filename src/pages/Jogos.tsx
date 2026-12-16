@@ -25,10 +25,10 @@ const hoje = () => new Date().toISOString().slice(0, 10)
 
 export default function Jogos() {
   const [jogos, setJogos] = useState<Jogo[]>([])
-  const [form, setForm] = useState({ data_hora: '', local: '', vagas: '14', prazo: '' })
+  const [form, setForm] = useState({ data_hora: '', local: '', vagas: '14' })
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
-  const [lote, setLote] = useState({ dia: '3', hora: '20:00', inicio: hoje(), semanas: '8', local: '', vagas: '14', horasAntes: '2' })
+  const [lote, setLote] = useState({ dia: '3', hora: '20:00', inicio: hoje(), semanas: '8', local: '', vagas: '14' })
   const [avisoLote, setAvisoLote] = useState('')
 
   const previa = datasDoLote(lote.inicio, Number(lote.dia), lote.hora, Number(lote.semanas) || 0)
@@ -39,13 +39,11 @@ export default function Jogos() {
     setAvisoLote('')
     if (previa.length === 0) return setErro('Nenhuma data futura nesse período.')
     setSalvando(true)
-    const horas = Number(lote.horasAntes) || 0
     const { error } = await supabase.from('jogos').insert(
       previa.map((d) => ({
         data_hora: d.toISOString(),
         local: lote.local.trim() || null,
         vagas: Number(lote.vagas),
-        prazo_confirmacao: horas > 0 ? new Date(d.getTime() - horas * 3600 * 1000).toISOString() : null,
       })),
     )
     setSalvando(false)
@@ -79,11 +77,10 @@ export default function Jogos() {
       data_hora: new Date(form.data_hora).toISOString(),
       local: form.local.trim() || null,
       vagas: Number(form.vagas),
-      prazo_confirmacao: form.prazo ? new Date(form.prazo).toISOString() : null,
     })
     setSalvando(false)
     if (error) return setErro(error.message)
-    setForm({ ...form, data_hora: '', prazo: '' })
+    setForm({ ...form, data_hora: '' })
     carregar()
   }
 
@@ -91,7 +88,7 @@ export default function Jogos() {
     <>
       <section className="cartao">
         <h2>Lançar jogos em lote</h2>
-        <p className="nota">Para o jogo fixo da semana. Todos ficam agendados, e só o mais próximo abre para confirmação.</p>
+        <p className="nota">Para o jogo fixo da semana. Todos ficam agendados, e só o mais próximo abre para confirmação. Os jogadores respondem até 00:00 do dia do jogo (com 10 min de tolerância); quem não responder leva multa.</p>
         <form className="grade" onSubmit={lancarLote}>
           <label>Dia da semana
             <select value={lote.dia} onChange={(e) => setLote({ ...lote, dia: e.target.value })}>
@@ -103,7 +100,6 @@ export default function Jogos() {
           <label>Semanas<input type="number" min={1} max={52} required value={lote.semanas} onChange={(e) => setLote({ ...lote, semanas: e.target.value })} /></label>
           <label>Local<input value={lote.local} onChange={(e) => setLote({ ...lote, local: e.target.value })} placeholder="Ex.: Quadra do Zé" /></label>
           <label>Vagas<input type="number" min={2} required value={lote.vagas} onChange={(e) => setLote({ ...lote, vagas: e.target.value })} /></label>
-          <label>Fechar confirmação (horas antes)<input type="number" min={0} value={lote.horasAntes} onChange={(e) => setLote({ ...lote, horasAntes: e.target.value })} /></label>
           <button disabled={salvando || previa.length === 0}>{salvando ? 'Lançando…' : `Lançar ${previa.length} jogos`}</button>
         </form>
         {previa.length > 0 && <p className="nota">De {fmtDataHora(previa[0].toISOString())} até {fmtDataHora(previa[previa.length - 1].toISOString())}.</p>}
@@ -117,7 +113,6 @@ export default function Jogos() {
           <label>Dia e horário<input type="datetime-local" required value={form.data_hora} onChange={(e) => setForm({ ...form, data_hora: e.target.value })} /></label>
           <label>Local<input value={form.local} onChange={(e) => setForm({ ...form, local: e.target.value })} placeholder="Ex.: Quadra do Zé" /></label>
           <label>Vagas<input type="number" min={2} required value={form.vagas} onChange={(e) => setForm({ ...form, vagas: e.target.value })} /></label>
-          <label>Confirmar até (opcional)<input type="datetime-local" value={form.prazo} onChange={(e) => setForm({ ...form, prazo: e.target.value })} /></label>
           <button disabled={salvando}>{salvando ? 'Criando…' : 'Criar jogo'}</button>
         </form>
         {erro && <p className="erro">{erro}</p>}

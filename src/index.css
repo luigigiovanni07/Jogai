@@ -98,3 +98,9 @@ button.perigo { background: var(--erro); color: var(--preto); }
 td select { padding: 4px 6px; font-size: 14px; }
 .acoes-linha { display: flex; gap: 12px; align-items: center; }
 .acoes-linha .link { color: var(--erro); }
+button.duvida { background: var(--dourado-claro); color: var(--preto); }
+.extrato { margin-bottom: 16px; }
+.extrato table { max-width: 520px; }
+td.valor { text-align: right; white-space: nowrap; }
+tr.total td { font-weight: 800; color: var(--dourado); border-top: 2px solid var(--dourado); }
+button.link.cancelar { color: var(--erro); font-size: 13px; }

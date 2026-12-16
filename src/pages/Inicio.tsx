@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
-import { supabase, type Jogador, type Jogo, type Mensalidade, type Presenca, type Resposta, type Time } from '../lib/supabase'
-import { fmtDataHora, fmtMes, fmtReais, nomeCurto, separarVagas } from '../lib/formato'
+import { supabase, type Jogador, type Jogo, type Mensalidade, type Multa, type Presenca, type Resposta, type Time } from '../lib/supabase'
+import { fmtDataHora, fmtMes, fmtPrazo, fmtReais, nomeCurto, prazoEncerrado, separarVagas } from '../lib/formato'
 
 export default function Inicio() {
   const { jogador } = useSessao()
@@ -9,21 +9,24 @@ export default function Inicio() {
   const [presencas, setPresencas] = useState<Presenca[]>([])
   const [nomes, setNomes] = useState<Map<string, string>>(new Map())
   const [mensalidades, setMensalidades] = useState<Mensalidade[]>([])
+  const [multas, setMultas] = useState<Multa[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
 
   const carregar = useCallback(async () => {
     if (!jogador) return
-    const [j, js, ms] = await Promise.all([
+    const [j, js, ms, mu] = await Promise.all([
       supabase.from('jogos').select('*').in('status', ['aberto', 'fechado']).order('data_hora').limit(1).maybeSingle(),
       supabase.from('jogadores').select('id, nome, apelido'),
       supabase.from('mensalidades').select('*').eq('jogador_id', jogador.id).order('mes', { ascending: false }).limit(6),
+      supabase.from('multas').select('*').eq('jogador_id', jogador.id).order('criado_em'),
     ])
-    const e = j.error || js.error || ms.error
+    const e = j.error || js.error || ms.error || mu.error
     if (e) setErro(e.message)
     setJogo((j.data as Jogo) ?? null)
     setNomes(new Map(((js.data ?? []) as Pick<Jogador, 'id' | 'nome' | 'apelido'>[]).map((x) => [x.id, nomeCurto(x)])))
     setMensalidades((ms.data ?? []) as Mensalidade[])
+    setMultas((mu.data ?? []) as Multa[])
     if (j.data) {
       const p = await supabase.from('presencas').select('*').eq('jogo_id', (j.data as Jogo).id)
       setPresencas((p.data ?? []) as Presenca[])
@@ -53,8 +56,10 @@ export default function Inicio() {
   const { dentro, fora } = separarVagas(presencas, jogo?.vagas ?? 0)
   const estouDentro = dentro.some((p) => p.jogador_id === jogador?.id)
   const estouFora = fora.some((p) => p.jogador_id === jogador?.id)
-  const prazoPassou = !!jogo?.prazo_confirmacao && new Date(jogo.prazo_confirmacao) < new Date()
+  const prazoPassou = prazoEncerrado(jogo?.prazo_confirmacao ?? null)
+  const duvidas = presencas.filter((p) => p.resposta === 'duvida')
   const podeResponder = jogo?.status === 'aberto' && !prazoPassou
+  const meses = [...new Set([...mensalidades.map((m) => m.mes), ...multas.map((m) => m.mes)])].sort().reverse().slice(0, 6)
   const time = (t: Time) => presencas.filter((p) => p.time === t)
 
   return (
@@ -66,11 +71,13 @@ export default function Inicio() {
         ) : (
           <>
             <p className="destaque">{fmtDataHora(jogo.data_hora)}</p>
-            <p className="nota">{jogo.local ?? 'Local a definir'} · {dentro.length} de {jogo.vagas} vagas preenchidas{jogo.prazo_confirmacao ? ` · confirme até ${fmtDataHora(jogo.prazo_confirmacao)}` : ''}</p>
+            <p className="nota">{jogo.local ?? 'Local a definir'} · {dentro.length} de {jogo.vagas} vagas preenchidas</p>
+            {jogo.prazo_confirmacao && <p className="nota">Responda até {fmtPrazo(jogo.prazo_confirmacao)}. Quem não responder leva multa na próxima mensalidade.</p>}
 
             {podeResponder ? (
               <div className="acoes">
                 <button className={minha?.resposta === 'vou' ? '' : 'secundario'} onClick={() => responder('vou')}>Vou</button>
+                <button className={minha?.resposta === 'duvida' ? 'duvida' : 'secundario'} onClick={() => responder('duvida')}>Dúvida</button>
                 <button className={minha?.resposta === 'nao_vou' ? 'perigo' : 'secundario'} onClick={() => responder('nao_vou')}>Não vou</button>
               </div>
             ) : (
@@ -79,6 +86,8 @@ export default function Inicio() {
             {estouDentro && <p className="ok">Você está confirmado.</p>}
             {estouFora && <p className="aviso">O jogo lotou. Você está na lista de excedentes e entra se alguém desistir.</p>}
             {minha?.resposta === 'nao_vou' && <p className="nota">Você avisou que não vai.</p>}
+            {minha?.resposta === 'duvida' && <p className="aviso">Você está em dúvida. Confirme assim que souber.</p>}
+            {!minha && podeResponder && <p className="aviso">Você ainda não respondeu.</p>}
             {erro && <p className="erro">{erro}</p>}
           </>
         )}
@@ -103,26 +112,32 @@ export default function Inicio() {
           <h2>Confirmados</h2>
           <ol>{dentro.map((p) => <li key={p.jogador_id}>{nomes.get(p.jogador_id)}</li>)}</ol>
           {fora.length > 0 && (<><h3>Excedentes</h3><ol>{fora.map((p) => <li key={p.jogador_id}>{nomes.get(p.jogador_id)}</li>)}</ol></>)}
+          {duvidas.length > 0 && (<><h3>Em dúvida</h3><ul>{duvidas.map((p) => <li key={p.jogador_id}>{nomes.get(p.jogador_id)}</li>)}</ul></>)}
         </section>
       )}
 
       <section className="cartao">
         <h2>Minha mensalidade</h2>
-        {mensalidades.length === 0 ? (
+        {meses.length === 0 ? (
           <p className="nota">Nenhuma mensalidade lançada ainda.</p>
         ) : (
-          <table>
-            <thead><tr><th>Mês</th><th>Valor</th><th>Situação</th></tr></thead>
-            <tbody>
-              {mensalidades.map((m) => (
-                <tr key={m.id}>
-                  <td>{fmtMes(m.mes)}</td>
-                  <td>{fmtReais(Number(m.valor))}</td>
-                  <td className={m.pago ? 'ok' : 'aviso'}>{m.pago ? 'Pago' : 'Em aberto'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          meses.map((mes) => {
+            const m = mensalidades.find((x) => x.mes === mes)
+            const ms = multas.filter((x) => x.mes === mes)
+            const total = (m ? Number(m.valor) : 0) + ms.reduce((s, x) => s + Number(x.valor), 0)
+            return (
+              <div key={mes} className="extrato">
+                <h3>{fmtMes(mes)} {m && <span className={m.pago ? 'ok' : 'aviso'}>· {m.pago ? 'Pago' : 'Em aberto'}</span>}</h3>
+                <table>
+                  <tbody>
+                    <tr><td>Mensalidade</td><td className="valor">{m ? fmtReais(Number(m.valor)) : 'ainda não lançada'}</td></tr>
+                    {ms.map((x) => <tr key={x.id}><td>Multa: {x.descricao.toLowerCase()}</td><td className="valor">{fmtReais(Number(x.valor))}</td></tr>)}
+                    <tr className="total"><td>Total</td><td className="valor">{fmtReais(total)}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            )
+          })
         )}
       </section>
     </>
