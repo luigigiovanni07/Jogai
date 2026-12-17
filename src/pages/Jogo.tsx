@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { supabase, type Jogador, type Jogo as TJogo, type Presenca, type StatusJogo, type Time } from '../lib/supabase'
+import { supabase, type Gol, type Jogador, type Jogo as TJogo, type Presenca, type StatusJogo, type Time } from '../lib/supabase'
 import { fmtDataHora, fmtPrazo, fmtPrazoDuvida, nomeCurto, separarVagas } from '../lib/formato'
 import { sortearTimes } from '../lib/sorteio'
 
@@ -13,17 +13,24 @@ export default function Jogo() {
   const [times, setTimes] = useState<Map<string, Time>>(new Map())
   const [erro, setErro] = useState('')
   const [aviso, setAviso] = useState('')
+  const [placar, setPlacar] = useState<{ A: string; B: string }>({ A: '', B: '' })
+  const [gols, setGols] = useState<Map<string, number>>(new Map())
+  const [avisoPlacar, setAvisoPlacar] = useState('')
 
   const carregar = useCallback(async () => {
-    const [j, p, js, ns] = await Promise.all([
+    const [j, p, js, ns, gs] = await Promise.all([
       supabase.from('jogos').select('*').eq('id', id).single(),
       supabase.from('presencas').select('*').eq('jogo_id', id),
       supabase.from('jogadores').select('*'),
       supabase.from('notas_jogadores').select('jogador_id, nota'),
+      supabase.from('gols').select('*').eq('jogo_id', id),
     ])
-    const e = j.error || p.error || js.error || ns.error
+    const e = j.error || p.error || js.error || ns.error || gs.error
     if (e) return setErro(e.message)
-    setJogo(j.data as TJogo)
+    const jg = j.data as TJogo
+    setJogo(jg)
+    setPlacar({ A: jg.placar_a?.toString() ?? '', B: jg.placar_b?.toString() ?? '' })
+    setGols(new Map((gs.data as Gol[]).map((g) => [g.jogador_id, g.quantidade])))
     const ps = p.data as Presenca[]
     setPresencas(ps)
     setJogadores(new Map((js.data as Jogador[]).map((x) => [x.id, x])))
@@ -76,11 +83,42 @@ export default function Jogo() {
     carregar()
   }
 
+  function mudarGol(jid: string, delta: number) {
+    const novo = new Map(gols)
+    const q = Math.max(0, (novo.get(jid) ?? 0) + delta)
+    if (q === 0) novo.delete(jid)
+    else novo.set(jid, q)
+    setGols(novo)
+  }
+
+  async function salvarPlacar() {
+    setErro('')
+    setAvisoPlacar('')
+    const num = (v: string) => (v.trim() === '' ? null : Math.max(0, Math.floor(Number(v))))
+    const a = num(placar.A)
+    const b = num(placar.B)
+    if ((a !== null && Number.isNaN(a)) || (b !== null && Number.isNaN(b))) return setErro('Placar inválido.')
+    const r1 = await supabase.from('jogos').update({ placar_a: a, placar_b: b }).eq('id', id)
+    if (r1.error) return setErro(r1.error.message)
+    const r2 = await supabase.from('gols').delete().eq('jogo_id', id)
+    if (r2.error) return setErro(r2.error.message)
+    const linhas = [...gols].map(([jogador_id, quantidade]) => ({ jogo_id: id, jogador_id, quantidade }))
+    if (linhas.length > 0) {
+      const r3 = await supabase.from('gols').insert(linhas)
+      if (r3.error) return setErro(r3.error.message)
+    }
+    setAvisoPlacar('Placar e gols salvos. Já aparecem na artilharia.')
+    carregar()
+  }
+
   if (!jogo) return <section className="cartao"><p>{erro || 'Carregando…'}</p></section>
 
   const doTime = (t: Time) => dentro.filter((p) => times.get(p.jogador_id) === t)
   const soma = (t: Time) => doTime(t).reduce((s, p) => s + nota(p.jogador_id), 0)
   const temSorteio = dentro.some((p) => times.has(p.jogador_id))
+  const escalados = presencas.filter((p) => p.time)
+  const golsDoTime = (t: Time) => escalados.filter((p) => p.time === t).reduce((s, p) => s + (gols.get(p.jogador_id) ?? 0), 0)
+  const podePlacar = jogo.times_publicados || jogo.status === 'realizado'
 
   return (
     <>
@@ -137,6 +175,38 @@ export default function Jogo() {
         {aviso && <p className="ok">{aviso}</p>}
         {erro && <p className="erro">{erro}</p>}
       </section>
+
+      {podePlacar && (
+        <section className="cartao">
+          <h2>Placar e gols</h2>
+          <p className="nota">Lance o placar final e os gols de cada jogador. Os gols contam na artilharia que todos veem.</p>
+          <div className="placar-edicao">
+            <label className="time-A">Time A<input type="number" min={0} inputMode="numeric" value={placar.A} onChange={(e) => setPlacar({ ...placar, A: e.target.value })} /></label>
+            <span className="x">×</span>
+            <label className="time-B">Time B<input type="number" min={0} inputMode="numeric" value={placar.B} onChange={(e) => setPlacar({ ...placar, B: e.target.value })} /></label>
+          </div>
+          {escalados.length === 0 && <p className="aviso">Publique os times para lançar os gols por jogador.</p>}
+          <div className="colunas times">
+            {(['A', 'B'] as Time[]).filter((t) => escalados.some((p) => p.time === t)).map((t) => (
+              <div key={t} className={`time time-${t}`}>
+                <h3>Time {t} <span className="nota">{golsDoTime(t)} gol(s) lançados</span></h3>
+                <ul className="lista-gols">{escalados.filter((p) => p.time === t).map((p) => (
+                  <li key={p.jogador_id}>
+                    <span>{nome(p.jogador_id)}</span>
+                    <span className="contador">
+                      <button className="secundario" aria-label="Tirar gol" onClick={() => mudarGol(p.jogador_id, -1)} disabled={!gols.get(p.jogador_id)}>−</button>
+                      <strong>{gols.get(p.jogador_id) ?? 0}</strong>
+                      <button className="secundario" aria-label="Somar gol" onClick={() => mudarGol(p.jogador_id, 1)}>+</button>
+                    </span>
+                  </li>
+                ))}</ul>
+              </div>
+            ))}
+          </div>
+          <div className="acoes"><button onClick={salvarPlacar}>Salvar placar e gols</button></div>
+          {avisoPlacar && <p className="ok">{avisoPlacar}</p>}
+        </section>
+      )}
     </>
   )
 }
