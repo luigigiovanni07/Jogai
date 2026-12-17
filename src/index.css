@@ -195,3 +195,13 @@ li.eu::after { content: ' (você)'; font-weight: 400; color: var(--cinza); font-
 .placar .a { color: var(--dourado); }
 .placar .b { color: #43d466; }
 .artilheiros { width: 100%; font-size: 13px; }
+
+/* Caixa */
+.saldo { font-family: var(--titulo); font-size: 44px; font-weight: 700; color: #43d466; margin: 4px 0 14px; font-variant-numeric: tabular-nums; }
+.saldo.negativo { color: var(--erro); }
+.resumo-caixa { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 8px; }
+.resumo-caixa > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: rgba(0,0,0,.25); border: 1px solid var(--borda); }
+.resumo-caixa strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+strong.saida, td.saida { color: var(--erro); }
+td.entrada { color: #43d466; }
+th.num { text-align: right; }
