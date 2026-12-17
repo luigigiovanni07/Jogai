@@ -11,6 +11,7 @@ import Jogo from './pages/Jogo'
 import Mensalidades from './pages/Mensalidades'
 import Regras from './pages/Regras'
 import Artilharia from './pages/Artilharia'
+import Caixa from './pages/Caixa'
 
 function Rotas() {
   const { carregando, session, jogador, sair } = useSessao()
@@ -39,6 +40,7 @@ function Rotas() {
           {organizador && <NavLink to="/jogadores">Jogadores</NavLink>}
           {organizador && <NavLink to="/mensalidades">Mensalidades</NavLink>}
           <NavLink to="/artilharia">Artilharia</NavLink>
+          <NavLink to="/caixa">Caixa</NavLink>
           <NavLink to="/regras">Como funciona</NavLink>
         </nav>
         <button className="secundario" onClick={sair}>Sair</button>
@@ -48,6 +50,7 @@ function Rotas() {
           <Route path="/" element={<Inicio />} />
           <Route path="/regras" element={<Regras />} />
           <Route path="/artilharia" element={<Artilharia />} />
+          <Route path="/caixa" element={<Caixa />} />
           {organizador && <Route path="/jogos" element={<Jogos />} />}
           {organizador && <Route path="/jogos/:id" element={<Jogo />} />}
           {organizador && <Route path="/jogadores" element={<Jogadores />} />}

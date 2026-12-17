@@ -45,6 +45,8 @@ export default function Regras() {
       <p>No Início você vê o valor de cada mês, as multas e o total. O organizador marca quando você paga.</p>
       <h3>7. Placar e artilharia</h3>
       <p>Depois do jogo, o organizador lança o placar e os gols de cada um. A página Artilharia mostra o ranking de gols da temporada e os resultados de todos os jogos.</p>
+      <h3>8. Caixa da quadra</h3>
+      <p>A aba Caixa mostra o saldo do time: as mensalidades pagas entram sozinhas, e o organizador lança as outras entradas e as despesas, como o aluguel da quadra. Todos veem os totais, mas não quem pagou.</p>
     </section>
   )
 }
