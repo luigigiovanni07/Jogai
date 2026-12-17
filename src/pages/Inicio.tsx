@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
 import Lembretes from '../components/Lembretes'
+import PagarPix, { type DadosPix } from '../components/PagarPix'
 import { supabase, type Jogador, type Jogo, type Mensalidade, type Multa, type Presenca, type Resposta, type Time } from '../lib/supabase'
 import { fmtMes, fmtPrazo, fmtPrazoDuvida, fmtReais, nomeCurto, prazoDuvidaEncerrado, prazoEncerrado, separarVagas } from '../lib/formato'
 
@@ -17,15 +18,18 @@ export default function Inicio() {
   const [multas, setMultas] = useState<Multa[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
+  const [pix, setPix] = useState<DadosPix | null>(null)
 
   const carregar = useCallback(async () => {
     if (!jogador) return
-    const [j, js, ms, mu] = await Promise.all([
+    const [j, js, ms, mu, cfg] = await Promise.all([
       supabase.from('jogos').select('*').in('status', ['aberto', 'fechado']).order('data_hora').limit(1).maybeSingle(),
       supabase.from('jogadores').select('id, nome, apelido'),
       supabase.from('mensalidades').select('*').eq('jogador_id', jogador.id).order('mes', { ascending: false }).limit(6),
       supabase.from('multas').select('*').eq('jogador_id', jogador.id).order('criado_em'),
+      supabase.from('configuracoes').select('pix_chave, pix_nome, pix_cidade').single(),
     ])
+    setPix((cfg.data as DadosPix) ?? null)
     const e = j.error || js.error || ms.error || mu.error
     if (e) setErro(e.message)
     setJogo((j.data as Jogo) ?? null)
@@ -160,6 +164,7 @@ export default function Inicio() {
                     <tr className="total"><td>Total</td><td className="valor">{fmtReais(total)}</td></tr>
                   </tbody>
                 </table>
+                {m && !m.pago && pix && <PagarPix pix={pix} valor={total} identificador={'JOGAI' + mes.slice(0, 7).replace('-', '')} />}
               </div>
             )
           })
