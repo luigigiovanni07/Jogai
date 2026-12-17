@@ -12,13 +12,14 @@ export default function Mensalidades() {
   const [valorMulta, setValorMulta] = useState('')
   const [avisoMulta, setAvisoMulta] = useState('')
   const [nomeTime, setNomeTime] = useState('')
+  const [pix, setPix] = useState({ chave: '', nome: '', cidade: '' })
 
   const carregar = useCallback(async () => {
     const [m, j, mu, cfg] = await Promise.all([
       supabase.from('mensalidades').select('*').eq('mes', mesParaData(mes)),
       supabase.from('jogadores').select('*'),
       supabase.from('multas').select('*').eq('mes', mesParaData(mes)).order('criado_em'),
-      supabase.from('configuracoes').select('valor_multa, nome_time').single(),
+      supabase.from('configuracoes').select('valor_multa, nome_time, pix_chave, pix_nome, pix_cidade').single(),
     ])
     const e = m.error || j.error || mu.error || cfg.error
     if (e) return setErro(e.message)
@@ -29,6 +30,8 @@ export default function Mensalidades() {
     setMultas(mu.data as Multa[])
     setValorMulta(String((cfg.data as { valor_multa: number }).valor_multa))
     setNomeTime((cfg.data as { nome_time: string }).nome_time)
+    const c = cfg.data as { pix_chave: string | null; pix_nome: string | null; pix_cidade: string | null }
+    setPix({ chave: c.pix_chave ?? '', nome: c.pix_nome ?? '', cidade: c.pix_cidade ?? '' })
     if (ls.length > 0) setValor(String(ls[0].valor))
   }, [mes])
 
@@ -62,9 +65,15 @@ export default function Mensalidades() {
     const v = Number(valorMulta.replace(',', '.'))
     if (!(v >= 0)) return setErro('Informe um valor de multa válido.')
     if (!nomeTime.trim()) return setErro('Informe o nome do time.')
-    const { error } = await supabase.from('configuracoes').update({ valor_multa: v, nome_time: nomeTime.trim() }).eq('id', true)
+    const { error } = await supabase.from('configuracoes').update({
+      valor_multa: v,
+      nome_time: nomeTime.trim(),
+      pix_chave: pix.chave.trim() || null,
+      pix_nome: pix.nome.trim() || null,
+      pix_cidade: pix.cidade.trim() || null,
+    }).eq('id', true)
     if (error) setErro(error.message)
-    else setAvisoMulta('Configurações salvas. O nome do time aparece no topo ao recarregar a página.')
+    else setAvisoMulta(pix.chave.trim() ? 'Configurações salvas. Quem tem mensalidade em aberto já vê o botão de pagar com Pix no Início.' : 'Configurações salvas. O nome do time aparece no topo ao recarregar a página.')
   }
 
   async function cancelarMulta(m: Multa) {
@@ -89,6 +98,9 @@ export default function Mensalidades() {
       <form className="grade" onSubmit={salvarMulta}>
         <label>Nome do time<input required value={nomeTime} onChange={(e) => setNomeTime(e.target.value)} /></label>
         <label>Valor da multa (R$)<input inputMode="decimal" required value={valorMulta} onChange={(e) => setValorMulta(e.target.value)} /></label>
+        <label>Chave Pix<input value={pix.chave} onChange={(e) => setPix({ ...pix, chave: e.target.value })} placeholder="E-mail, CPF, +55 celular ou aleatória" /></label>
+        <label>Nome de quem recebe<input value={pix.nome} onChange={(e) => setPix({ ...pix, nome: e.target.value })} placeholder="Como aparece no banco" /></label>
+        <label>Cidade<input value={pix.cidade} onChange={(e) => setPix({ ...pix, cidade: e.target.value })} placeholder="Ex.: São Paulo" /></label>
         <button>Salvar</button>
       </form>
       {avisoMulta && <p className="ok">{avisoMulta}</p>}

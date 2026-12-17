@@ -205,3 +205,9 @@ li.eu::after { content: ' (você)'; font-weight: 400; color: var(--cinza); font-
 strong.saida, td.saida { color: var(--erro); }
 td.entrada { color: #43d466; }
 th.num { text-align: right; }
+
+/* Pix */
+.pix { margin: 10px 0 4px; }
+.pix-aberto { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; padding: 14px; border: 1px solid var(--verde); border-radius: 12px; background: rgba(31, 168, 63, .06); }
+.pix-aberto img { background: #fff; padding: 6px; border-radius: 10px; }
+.pix-aberto > div { flex: 1; min-width: 200px; }
