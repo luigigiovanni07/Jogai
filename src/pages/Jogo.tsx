@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { supabase, type Gol, type Jogador, type Jogo as TJogo, type Presenca, type StatusJogo, type Time } from '../lib/supabase'
 import { fmtDataHora, fmtPrazo, fmtPrazoDuvida, nomeCurto, separarVagas } from '../lib/formato'
 import { sortearTimes } from '../lib/sorteio'
+import { craquesPorJogo, fimVotacao, votacaoAberta, votacaoEncerrada, type VotoContado } from '../lib/craque'
 
 export default function Jogo() {
   const { id } = useParams()
@@ -16,6 +17,7 @@ export default function Jogo() {
   const [placar, setPlacar] = useState<{ A: string; B: string }>({ A: '', B: '' })
   const [gols, setGols] = useState<Map<string, number>>(new Map())
   const [avisoPlacar, setAvisoPlacar] = useState('')
+  const [craque, setCraque] = useState<{ total: number; craques: string[]; votos: number }>({ total: 0, craques: [], votos: 0 })
 
   const carregar = useCallback(async () => {
     const [j, p, js, ns, gs] = await Promise.all([
@@ -36,6 +38,16 @@ export default function Jogo() {
     setJogadores(new Map((js.data as Jogador[]).map((x) => [x.id, x])))
     setNotas(new Map((ns.data as { jogador_id: string; nota: number }[]).map((x) => [x.jogador_id, x.nota])))
     setTimes(new Map(ps.filter((x) => x.time).map((x) => [x.jogador_id, x.time as Time])))
+    if (jg.times_publicados) {
+      const fim = new Date(new Date(jg.data_hora).getTime() + 1).toISOString()
+      const [t, r] = await Promise.all([
+        supabase.rpc('total_votos_craque', { jogo: id }),
+        supabase.rpc('craques', { inicio: jg.data_hora, fim }),
+      ])
+      if (t.error || r.error) return setErro((t.error || r.error)!.message)
+      const c = craquesPorJogo((r.data as VotoContado[]).filter((v) => v.jogo_id === id)).get(id!)
+      setCraque({ total: (t.data as number) ?? 0, craques: c?.jogadores ?? [], votos: c?.votos ?? 0 })
+    }
   }, [id])
 
   useEffect(() => {
@@ -205,6 +217,17 @@ export default function Jogo() {
           </div>
           <div className="acoes"><button onClick={salvarPlacar}>Salvar placar e gols</button></div>
           {avisoPlacar && <p className="ok">{avisoPlacar}</p>}
+        </section>
+      )}
+
+      {jogo.times_publicados && (
+        <section className="cartao">
+          <h2>⭐ Craque da partida</h2>
+          {votacaoAberta(jogo) && <p className="nota">Votação aberta até {fmtDataHora(fimVotacao(jogo).toISOString())}. {craque.total} de {escalados.length} já votaram. O voto é secreto, nem o organizador vê quem votou em quem.</p>}
+          {!votacaoAberta(jogo) && !votacaoEncerrada(jogo) && <p className="nota">A votação abre quando o jogo começa, para quem estiver escalado.</p>}
+          {votacaoEncerrada(jogo) && (craque.craques.length > 0
+            ? <p>Craque: <strong className="craque-jogo">{craque.craques.map(nome).join(' e ')}</strong> <span className="nota">({craque.votos} {craque.votos === 1 ? 'voto' : 'votos'}, {craque.total} votantes)</span></p>
+            : <p className="nota">Votação encerrada sem votos.</p>)}
         </section>
       )}
     </>
