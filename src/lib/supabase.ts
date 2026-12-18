@@ -42,6 +42,13 @@ export interface Gol {
   quantidade: number
 }
 
+export interface VotoCraque {
+  jogo_id: string
+  eleitor_id: string
+  votado_id: string
+  votado_em: string
+}
+
 export type Resposta = 'vou' | 'nao_vou' | 'duvida'
 export type Time = 'A' | 'B'
 

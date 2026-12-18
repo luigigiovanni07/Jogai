@@ -205,3 +205,11 @@ li.eu::after { content: ' (você)'; font-weight: 400; color: var(--cinza); font-
 strong.saida, td.saida { color: var(--erro); }
 td.entrada { color: #43d466; }
 th.num { text-align: right; }
+
+/* Craque da partida */
+.opcoes-craque { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.opcoes-craque button { width: 100%; text-align: left; }
+.opcoes-craque .nota { display: block; padding: 7px 12px; }
+.resultado-craque { margin: 12px 0 0; }
+.resultado-craque strong { color: var(--dourado); }
+.craque-jogo { color: var(--dourado); }

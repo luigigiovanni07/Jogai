@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSessao } from '../lib/sessao'
 import Lembretes from '../components/Lembretes'
+import CraqueDaPartida from '../components/CraqueDaPartida'
 import { supabase, type Jogador, type Jogo, type Mensalidade, type Multa, type Presenca, type Resposta, type Time } from '../lib/supabase'
 import { fmtMes, fmtPrazo, fmtPrazoDuvida, fmtReais, nomeCurto, prazoDuvidaEncerrado, prazoEncerrado, separarVagas } from '../lib/formato'
 
@@ -138,6 +139,8 @@ export default function Inicio() {
           {duvidas.length > 0 && (<><h3>Em dúvida</h3><ul>{duvidas.map((p) => <li key={p.jogador_id}>{nomes.get(p.jogador_id)}</li>)}</ul></>)}
         </section>
       )}
+
+      {jogador && <CraqueDaPartida jogadorId={jogador.id} />}
 
       {jogador && <Lembretes jogadorId={jogador.id} />}
 
